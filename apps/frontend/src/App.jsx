@@ -9,6 +9,6 @@ function App() {
       <Route path="/dictionary" element={<Dictionary />} />
     </Routes>
   )
-}
+} 
 
 export default App
