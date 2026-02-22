@@ -162,21 +162,23 @@ function Dictionary() {
                 </div>
 
                 <h1>Your Dictionary</h1>
-                <div className="burger-menu-icon" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                    <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
-                    <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
-                    <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
-                </div>
+                
                 {items.length > 0 ? (
-                    <div className="desktop-only">
-                        <Link to="/" className="doodle-button">
+                    <div className="pdf-button-container">
+                        <div className="burger-menu-icon" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                            <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
+                            <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
+                            <div className={`bar ${isMenuOpen ? 'open' : ''}`}></div>
+                        </div>
+                        <Link to="/" className="doodle-button desktop-only">
                             ← Back
                         </Link>
                         <button onClick={downloadPDF} className="doodle-button download-btn">
-                            📦 PDF
+                            📦 PDF 
                         </button>
                     </div>
                 ) : <div style={{ width: '40px' }}></div>}
+                
             </header>
 
             {items.length === 0 ? (
