@@ -96,21 +96,34 @@ function Home() {
         setSavedIndices([])
     }
 
-    const cropImage = (imageSrc, bbox) => {
+    const cropImageWithBox = (imageSrc, bbox) => {
         return new Promise((resolve) => {
             const img = new Image()
             img.onload = () => {
                 const canvas = document.createElement('canvas')
                 const [ymin, xmin, ymax, xmax] = bbox
-                const startX = (xmin / 1000) * img.width
-                const startY = (ymin / 1000) * img.height
-                const width = ((xmax - xmin) / 1000) * img.width
-                const height = ((ymax - ymin) / 1000) * img.height
 
-                canvas.width = width
-                canvas.height = height
+                // Add padding (20%)
+                const paddingW = (xmax - xmin) * 0.2
+                const paddingH = (ymax - ymin) * 0.2
+
+                const xminP = Math.max(0, xmin - paddingW)
+                const xmaxP = Math.min(1000, xmax + paddingW)
+                const yminP = Math.max(0, ymin - paddingH)
+                const ymaxP = Math.min(1000, ymax + paddingH)
+
+                const sourceX = (xminP / 1000) * img.width
+                const sourceY = (yminP / 1000) * img.height
+                const sourceW = ((xmaxP - xminP) / 1000) * img.width
+                const sourceH = ((ymaxP - yminP) / 1000) * img.height
+
+                canvas.width = sourceW
+                canvas.height = sourceH
                 const ctx = canvas.getContext('2d')
-                ctx.drawImage(img, startX, startY, width, height, 0, 0, width, height)
+
+                // Draw the padded area
+                ctx.drawImage(img, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW, sourceH)
+
                 resolve(canvas.toDataURL('image/jpeg'))
             }
             img.src = imageSrc
@@ -146,7 +159,8 @@ function Home() {
             const parsed = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString
 
             const elements = parsed.elements || (parsed.bbox ? [{ textFrom: parsed.textFrom, textTo: parsed.textTo, bbox: parsed.bbox }] : [])
-            const thumbnails = await Promise.all(elements.map(el => cropImage(preview, el.bbox)))
+            // Crop the image but draw the box on the cropped result
+            const thumbnails = await Promise.all(elements.map(el => cropImageWithBox(preview, el.bbox)))
 
             const elementsWithThumbnails = elements.map((el, i) => ({ ...el, thumbnail: thumbnails[i] }))
 
@@ -327,28 +341,30 @@ function Home() {
                                     const labelMaxWidth = isMobile ? '120px' : '180px'
 
                                     return (
-                                        <div key={i} className="dot-label" style={{
-                                            position: 'absolute',
-                                            left: `${dot.x}%`,
-                                            top: `${dot.y}%`,
-                                            transform: isRightSide
-                                                ? `translate(calc(-100% - ${horizontalGap}px), calc(-50% + ${yOffset}px))`
-                                                : `translate(${horizontalGap}px, calc(-50% + ${yOffset}px))`,
-                                            zIndex: 20 + i,
-                                            pointerEvents: 'auto',
-                                            maxWidth: labelMaxWidth,
-                                            fontSize: isMobile ? '0.8rem' : '1.1rem',
-                                            padding: isMobile ? '4px 8px' : '8px 15px'
-                                        }}>
-                                            {el.textFrom}: {el.textTo}
-                                            <div style={{ marginTop: '2px' }}>
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); saveItemToDictionary(el, i) }}
-                                                    style={{ fontSize: isMobile ? '12px' : '14px', cursor: savedIndices.includes(i) ? 'default' : 'pointer', fontFamily: 'var(--font-doodle)', padding: '2px 3px' }}
-                                                    disabled={savedIndices.includes(i)}
-                                                >
-                                                    {savedIndices.includes(i) ? 'Saved' : 'Save'}
-                                                </button>
+                                        <div key={i}>
+                                            <div className="dot-label" style={{
+                                                position: 'absolute',
+                                                left: `${dot.x}%`,
+                                                top: `${dot.y}%`,
+                                                transform: isRightSide
+                                                    ? `translate(calc(-100% - ${horizontalGap}px), calc(-50% + ${yOffset}px))`
+                                                    : `translate(${horizontalGap}px, calc(-50% + ${yOffset}px))`,
+                                                zIndex: 20 + i,
+                                                pointerEvents: 'auto',
+                                                maxWidth: labelMaxWidth,
+                                                fontSize: isMobile ? '0.8rem' : '1.1rem',
+                                                padding: isMobile ? '4px 8px' : '8px 15px'
+                                            }}>
+                                                {el.textFrom}: {el.textTo}
+                                                <div style={{ marginTop: '2px' }}>
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); saveItemToDictionary(el, i) }}
+                                                        style={{ fontSize: isMobile ? '12px' : '14px', cursor: savedIndices.includes(i) ? 'default' : 'pointer', fontFamily: 'var(--font-doodle)', padding: '2px 3px' }}
+                                                        disabled={savedIndices.includes(i)}
+                                                    >
+                                                        {savedIndices.includes(i) ? 'Saved' : 'Save'}
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     )
@@ -356,16 +372,16 @@ function Home() {
                             </div>
                         )}
                     </div>
-                    <div className="camera-box-warning"> 
+                    <div className="camera-box-warning">
                         <input
                             type="checkbox"
                             style={{ width: '20px', height: '20px' }}
                             checked={isWarningChecked}
                             onChange={(e) => setIsWarningChecked(e.target.checked)}
                         />
-                        <p style={{ fontSize: '18px',color: '#ffeb3b' }}>I understand that the data is processed by AI and it can make mistakes.</p>
+                        <p style={{ fontSize: '18px', color: '#ffeb3b' }}>I understand that the data is processed by AI and it can make mistakes.</p>
                     </div>
-                    <div className="lang-selector-box" style={{marginTop: '10px'}}>
+                    <div className="lang-selector-box" style={{ marginTop: '10px' }}>
                         <div className="lang-dropdowns">
                             <div>
                                 <select className="doodle-select" value={langFrom} onChange={e => setLangFrom(e.target.value)}>
