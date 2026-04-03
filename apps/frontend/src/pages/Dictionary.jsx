@@ -105,7 +105,7 @@ function Dictionary() {
         pdf.setFont('helvetica', 'bold')
         pdf.setFontSize(18)
         pdf.setTextColor(255, 255, 255)
-        pdf.text('Perekladon(by RoboLegion)', pdfWidth / 2, 15, { align: 'center' })
+        pdf.text('Perekladon(by Deadminds)', pdfWidth / 2, 15, { align: 'center' })
 
         pdf.setFont('helvetica', 'normal')
         pdf.setFontSize(9)
